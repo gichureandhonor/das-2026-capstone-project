@@ -13,6 +13,7 @@ export function createMemoryRepository() {
   const events = new Map(); // eventId -> event
   const tiers = new Map(); // tierId -> tier
   const bookings = new Map(); // reference -> booking  (O(1) lookup by reference)
+  const waitlist = []; // waitlist entries, oldest first
 
   return {
     async insertUser(user) {
@@ -89,6 +90,39 @@ export function createMemoryRepository() {
       // Newest first, the same order as sqlite.js.
       return [...bookings.values()].filter((booking) => booking.userId === userId).reverse().map(copy);
     },
+    // Compare-and-set, the same contract as sqlite.js. No await inside, so no
+    // other request can get in between the check and the change.
+    async moveBookingStatus(reference, from, to, cancelledAt) {
+      const booking = bookings.get(reference);
+      if (!booking || booking.status !== from) return false;
+      booking.status = to;
+      if (cancelledAt) booking.cancelledAt = cancelledAt;
+      return true;
+    },
+    async listPendingBookingsBefore(cutoff) {
+      return [...bookings.values()]
+        .filter((booking) => booking.status === 'pending' && booking.createdAt < cutoff)
+        .map(copy);
+    },
+    async addWaitlistEntry(entry) {
+      waitlist.push(copy(entry));
+      return copy(entry);
+    },
+    async findWaitlistEntry(id) {
+      return copy(waitlist.find((entry) => entry.id === id));
+    },
+    async listWaitlist(tierId) {
+      return waitlist.filter((entry) => entry.tierId === tierId).map(copy);
+    },
+    // Compare-and-set, the same contract as sqlite.js.
+    async moveWaitlistStatus(id, from, to, offeredUntil) {
+      const entry = waitlist.find((item) => item.id === id);
+      if (!entry || entry.status !== from) return false;
+      entry.status = to;
+      if (offeredUntil) entry.offeredUntil = offeredUntil;
+      else delete entry.offeredUntil;
+      return true;
+    },
     async updateBooking(booking) {
       bookings.set(booking.reference, copy(booking));
       return copy(booking);
@@ -97,3 +131,6 @@ export function createMemoryRepository() {
     close() {},
   };
 }
+
+
+

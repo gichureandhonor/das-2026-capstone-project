@@ -9,6 +9,8 @@ import { createBookingService } from './services/bookingService.js';
 import { createEventService } from './services/eventService.js';
 import { AUTH_SECRET, DATABASE_PATH, PORT } from './config.js';
 import { createAuthService } from './services/authService.js';
+import { createWaitlistService } from './services/waitlistService.js';
+import { createMaintenanceJob } from './jobs/maintenance.js';
 
 // The one place where the layers are wired together. Tests call this too, and
 // can pass in their own repository or payment gateway. With no repository, it
@@ -20,16 +22,34 @@ export function createTicketingServer({
   authSecret = AUTH_SECRET ?? randomBytes(32).toString('hex'),
 } = {}) {
   const eventService = createEventService({ repository });
-  const bookingService = createBookingService({ repository, paymentGateway });
+  const waitlistService = createWaitlistService({ repository });
+  const bookingService = createBookingService({ repository, paymentGateway, onSeatsFreed: (tierId) => waitlistService.offerSeats(tierId) });
   const authService = createAuthService({ repository, authSecret });
-  const router = registerApiRoutes(new Router(), { eventService, bookingService, authService, authSecret });
+  const router = registerApiRoutes(new Router(), { eventService, bookingService, authService, waitlistService, authSecret });
   return createAppServer({ router });
+}
+
+// Expire late waitlist offers on every tier, so seats pass to the next person.
+async function expireLateOffers(repository, waitlistService) {
+  for (const event of await repository.listEvents()) {
+    for (const tier of await repository.listTiersForEvent(event.id)) {
+      await waitlistService.expireOffers(tier.id);
+    }
+  }
 }
 
 // The real server keeps its data in a SQLite file, so it survives a restart.
 export function startServer(port = PORT, databasePath = DATABASE_PATH) {
   const repository = createSqliteRepository({ path: databasePath });
   const server = createTicketingServer({ repository });
+  const waitlistService = createWaitlistService({ repository });
+  const job = createMaintenanceJob({ repository, onSeatsFreed: (tierId) => waitlistService.offerSeats(tierId) });
+  const timer = setInterval(() => {
+    job.expireUnpaidBookings().catch((error) => console.error('Expiry job failed:', error.message));
+    expireLateOffers(repository, waitlistService).catch((error) => console.error('Offer expiry failed:', error.message));
+  }, 60 * 1000);
+  timer.unref();
+  server.on('close', () => clearInterval(timer));
   server.on('close', () => repository.close());
   server.listen(port, () => {
     console.log(`Event ticketing server listening on port ${port}`);
@@ -46,3 +66,6 @@ export function startServer(port = PORT, databasePath = DATABASE_PATH) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   startServer();
 }
+
+
+

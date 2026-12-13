@@ -382,11 +382,23 @@ for (const [name, makeRepository] of Object.entries(REPOSITORIES)) {
         assert.equal((await call('GET', `/api/events/${event.id}`)).body.tiers[0].seatsLeft, 3);
       });
 
-      it('refuses to cancel a paid booking for now, and a booking twice', async () => {
-        const { tier } = await publishedEventWithTier({ capacity: 3 });
+      it('refunds a paid booking by the policy, and refuses a second cancel', async () => {
+        const startsAt = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString();
+        const { event, tier } = await publishedEventWithTier({ capacity: 3 }, { startsAt });
         const paid = (await book(ADA, tier.id, 1)).body;
         await pay(ADA, paid.reference);
-        assertError(await call('POST', `/api/bookings/${paid.reference}/cancel`, { user: ADA }), 409, 'INVALID_STATE');
+
+        const cancelled = await call('POST', `/api/bookings/${paid.reference}/cancel`, { user: ADA });
+        assert.equal(cancelled.status, 200);
+        assert.equal(cancelled.body.status, 'refunded');
+        assert.equal(cancelled.body.refundPercent, 100);
+        assert.equal(cancelled.body.refundCents, 500000);
+        assert.equal(gateway.refundCount, 1);
+        assert.equal((await call('GET', `/api/events/${event.id}`)).body.tiers[0].seatsLeft, 3);
+
+        assertError(await call('POST', `/api/bookings/${paid.reference}/cancel`, { user: ADA }), 409, 'INVALID_TRANSITION');
+        assert.equal(gateway.refundCount, 1);
+        assert.equal((await call('GET', `/api/events/${event.id}`)).body.tiers[0].seatsLeft, 3);
 
         const pending = (await book(ADA, tier.id, 1)).body;
         await call('POST', `/api/bookings/${pending.reference}/cancel`, { user: ADA });

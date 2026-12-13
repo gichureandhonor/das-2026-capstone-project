@@ -88,7 +88,32 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 - **What was wrong (or "nothing"):** I found nothing wrong in what I tried. I did not read the website code.
 
 ## Build 7 (my entry)
+
 ### Prompt 1: checking the existing Build 7 code with Claude
-- **What I asked:** I did not run the Build 7 prompt, because the repo I cloned already had the Build 7 code. I used Claude to explain what the three "Done when" items mean and what the tests cover. I ran the checks myself.
-- **What came back:** I ran the login and role tests (`test/auth.test.js`) myself: 35 tests ran, 35 passed and 0 failed. The test names cover signup and login, bad, edited, expired and "none" algorithm tokens, wrong roles, and private data (one attendee cannot read another's booking, and one organizer cannot edit another's event). I also did the browser flow myself: I signed up as an organizer, published an event, signed up as an attendee, then booked and paid. It all worked.
-- **What was wrong (or "nothing"):** I found nothing wrong in what I checked. I read only the test names, not the test code or the login code, and I did not try the privacy rules (another person's booking or event) by hand in the browser.
+- **What I asked:** I did not run the Build 7 prompt, because the repo I cloned already had the Build 7 server code. I used Claude to explain what the three "Done when" items mean and what the tests cover.
+- **What came back:** I ran the login and role tests (`test/auth.test.js`): 35 tests ran, 35 passed and 0 failed. The test names cover signup and login, bad, edited, expired and "none" algorithm tokens, wrong roles, and private data (one attendee cannot read another's booking, and one organizer cannot edit another's event).
+- **What was wrong (or "nothing"):** I did not do the browser flow (sign up as an organizer, publish an event, sign up as an attendee, book and pay). An earlier version of this entry said I did, and that was not true, so I corrected it. The repo has no Build 7 website (no login, my tickets or organizer pages), and `public/js/api.js` still uses mock data. So one of the three "Done when" items is not met.
+
+
+## Build 8 (my entry)
+
+### Prompt 1: building the refund, expiry and waitlist rules with Claude in chat
+- **What I asked:** The repo had no Build 8 code, so I used Claude in chat (not Claude Code) to write it one piece at a time. I pasted each piece into my project, ran the tests myself, and sent Claude the results. Claude read my existing files first (bookingService, both repositories, the schema, routes and server).
+- **What came back:** A refund policy (`refundPolicy.js`, 8 tests), a controllable clock, a refund method on the mock gateway, cancelling a paid booking with a refund, a compare-and-set method on both repositories, an expiry job, a waitlist table and service (join, offers in order, accept, expiring offers), waitlist routes, `BOOKING_EXPIRED` on paying a stale booking, and a hook that offers freed seats to the waitlist. The suite went from 194 to 214 tests, all passing, and the server starts.
+- **What was wrong (or "nothing"):**
+  - `EVENT_STARTED` was missing from the status map, so it answered 400.
+  - The old test "refuses to cancel a paid booking for now" expected a rule Build 8 removes, so it was rewritten.
+  - My SQLite status statement sets `cancelled_at` to empty if no date is passed.
+  - Claude sent three code blocks in one message and one did not run, so a test file failed to load.
+  - A replace in `server.js` silently missed because of Windows line endings and left a duplicate declaration that would have crashed the server. I found it only because of a check.
+  - A later edit to `server.js` was cut off while pasting, and it was redone in smaller pieces.
+  - The 10 minute booking hold and 15 minute waitlist offer are Claude's guesses, as is a refund at the exact start time counting as started.
+  - If the refund call fails after the status change, status and money can disagree.
+- **Not done:**
+  - The website changes (refund amount before cancelling, "Join waitlist", offer countdown). The site still uses mock data because the Build 7 website is missing.
+  - The debugging exercise, because `docs/debugging-exercise.md` is not in my folder.
+  - No API tests for the two waitlist routes.
+  - The SQLite waitlist methods and the expiry timer are untested.
+  - Paying a booking the job already expired gives `INVALID_TRANSITION`, not `BOOKING_EXPIRED`.
+  - Waitlist offers expire on a timer, but that wiring is untested.
+  - There is no route to list my own offers or to preview a refund.
