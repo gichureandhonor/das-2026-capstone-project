@@ -37,6 +37,11 @@ const STATUS_BY_CODE = {
   INVALID_STATE: 409,
   INVALID_TRANSITION: 409,
   EVENT_STARTED: 409,
+  INVALID_TICKET: 400,
+  CHECKIN_DISABLED: 503,
+  WRONG_EVENT: 409,
+  TICKET_NOT_VALID: 409,
+  ALREADY_CHECKED_IN: 409,
   NOT_SOLD_OUT: 409,
   ALREADY_ON_WAITLIST: 409,
   OFFER_EXPIRED: 409,
@@ -161,5 +166,7 @@ export function createAppServer({ router = new Router(), publicDirectory = DEFAU
     }
   });
 }
+
+
 
 

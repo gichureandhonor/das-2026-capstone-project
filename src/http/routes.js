@@ -4,6 +4,7 @@
 // Build 9: who is calling comes from a signed token (Authorization: Bearer ...),
 // and each route says which roles may use it.
 
+import { DomainError } from '../domain/errors.js';
 import { createGuards } from './guards.js';
 import { openApiDocument } from './openapi.js';
 
@@ -24,7 +25,7 @@ function searchCriteria(query) {
   };
 }
 
-export function registerApiRoutes(router, { eventService, bookingService, authService, waitlistService, authSecret, now }) {
+export function registerApiRoutes(router, { eventService, bookingService, authService, waitlistService, checkinService, authSecret, now }) {
   const { optionalUser, requireUser, requireRole } = createGuards({ authSecret, now });
 
   router.get('/openapi.json', () => ({ status: 200, body: openApiDocument }));
@@ -113,6 +114,18 @@ export function registerApiRoutes(router, { eventService, bookingService, authSe
     status: 200,
     body: await waitlistService.accept(requireRole(request, 'attendee').id, params.id),
   }));
+  // --- Check in: staff only ---
+  async function scanTicket(staffId, body) {
+    if (!checkinService) throw new DomainError('CHECKIN_DISABLED', 'Check in is not switched on');
+    return checkinService.scan(staffId, body?.code, body?.eventId);
+  }
+  router.post('/api/checkin', async ({ request, body }) => ({
+    status: 200,
+    body: await scanTicket(requireRole(request, 'staff').id, body),
+  }));
+
   return router;
 }
+
+
 

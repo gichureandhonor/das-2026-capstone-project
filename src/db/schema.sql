@@ -52,7 +52,8 @@ CREATE TABLE IF NOT EXISTS bookings (
   charge_id     TEXT,
   created_at    TEXT NOT NULL,
   paid_at       TEXT,
-  cancelled_at  TEXT
+  cancelled_at  TEXT,
+  checked_in_at TEXT
 );
 
 CREATE INDEX IF NOT EXISTS ticket_tiers_event_id ON ticket_tiers (event_id);
@@ -71,3 +72,4 @@ CREATE TABLE IF NOT EXISTS waitlist_entries (
 );
 
 CREATE INDEX IF NOT EXISTS waitlist_tier_status ON waitlist_entries (tier_id, status, created_at);
+
