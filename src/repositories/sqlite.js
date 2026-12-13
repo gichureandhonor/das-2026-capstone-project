@@ -106,6 +106,8 @@ export function createSqliteRepository({ path, db = openDatabase(path) } = {}) {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ),
     findBookingByReference: db.prepare('SELECT * FROM bookings WHERE reference = ?'),
+    listPendingBefore: db.prepare("SELECT * FROM bookings WHERE status = 'pending' AND created_at < ? ORDER BY created_at"),
+    moveBookingStatus: db.prepare('UPDATE bookings SET status = ?, cancelled_at = ? WHERE reference = ? AND status = ?'),
     listBookingsForUser: db.prepare('SELECT * FROM bookings WHERE user_id = ? ORDER BY created_at DESC, rowid DESC'),
     updateBooking: db.prepare(
       `UPDATE bookings SET status = ?, charge_id = ?, paid_at = ?, cancelled_at = ?
@@ -204,6 +206,14 @@ export function createSqliteRepository({ path, db = openDatabase(path) } = {}) {
     async listBookingsForUser(userId) {
       return sql.listBookingsForUser.all(userId).map(toBooking);
     },
+    // Compare-and-set: change the status only if it is still `from`. true if we won.
+    async moveBookingStatus(reference, from, to, cancelledAt) {
+      return sql.moveBookingStatus.run(to, cancelledAt ?? null, reference, from).changes === 1;
+    },
+    // Pending bookings created before the cutoff (an ISO date string).
+    async listPendingBookingsBefore(cutoff) {
+      return sql.listPendingBefore.all(cutoff).map(toBooking);
+    },
     async updateBooking(booking) {
       sql.updateBooking.run(
         booking.status,
@@ -220,3 +230,5 @@ export function createSqliteRepository({ path, db = openDatabase(path) } = {}) {
     },
   };
 }
+
+

@@ -11,6 +11,7 @@ import { DomainError } from '../domain/errors.js';
 import { newId, referenceCode } from '../domain/ids.js';
 import { requireQuantity, requireText, soldOutError } from '../domain/validation.js';
 import { requireActor } from './eventService.js';
+import { calculateRefund } from '../domain/refundPolicy.js';
 
 function toPublicBooking(booking) {
   const { id, userId, chargeId, ...visible } = booking;
@@ -126,15 +127,38 @@ export function createBookingService({ repository, paymentGateway, now = () => n
 
     async cancel(actorId, reference) {
       const booking = await getOwnBooking(requireActor(actorId), reference);
+      // cancelled and refunded are final states, so a second cancel is refused here.
       assertTransition(booking.status, 'cancelled');
-      if (booking.status !== 'pending') {
-        // Cancelling a paid booking means a refund. That arrives in Build 8.
-        throw new DomainError('INVALID_STATE', 'Only unpaid bookings can be cancelled for now');
+      const cancelledAt = now().toISOString();
+
+      if (booking.status === 'pending') {
+        // Compare and set: only one request can move the booking out of pending.
+        if (!(await repository.moveBookingStatus(booking.reference, 'pending', 'cancelled', cancelledAt))) {
+          throw new DomainError('INVALID_STATE', 'This booking was changed by another request');
+        }
+        await repository.releaseSeats(booking.tierId, booking.quantity);
+        return toPublicBooking(await repository.findBookingByReference(booking.reference));
       }
 
+      // A paid booking: work out the refund from how close the event is.
+      const event = await repository.findEvent(booking.eventId);
+      const { percent, refundCents } = calculateRefund({
+        amountCents: booking.amountCents,
+        startsAt: event.startsAt,
+        now: now(),
+      });
+      const finalStatus = refundCents > 0 ? 'refunded' : 'cancelled';
+
+      if (!(await repository.moveBookingStatus(booking.reference, 'paid', finalStatus, cancelledAt))) {
+        throw new DomainError('INVALID_STATE', 'This booking was changed by another request');
+      }
       await repository.releaseSeats(booking.tierId, booking.quantity);
-      const cancelled = { ...booking, status: 'cancelled', cancelledAt: now().toISOString() };
-      return toPublicBooking(await repository.updateBooking(cancelled));
-    },
-  };
+      if (refundCents > 0) {
+        await paymentGateway.refund({ chargeId: booking.chargeId, amountCents: refundCents });
+      }
+
+      const saved = await repository.findBookingByReference(booking.reference);
+      return { ...toPublicBooking(saved), refundPercent: percent, refundCents };
+    },  };
 }
+

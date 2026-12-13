@@ -89,6 +89,20 @@ export function createMemoryRepository() {
       // Newest first, the same order as sqlite.js.
       return [...bookings.values()].filter((booking) => booking.userId === userId).reverse().map(copy);
     },
+    // Compare-and-set, the same contract as sqlite.js. No await inside, so no
+    // other request can get in between the check and the change.
+    async moveBookingStatus(reference, from, to, cancelledAt) {
+      const booking = bookings.get(reference);
+      if (!booking || booking.status !== from) return false;
+      booking.status = to;
+      if (cancelledAt) booking.cancelledAt = cancelledAt;
+      return true;
+    },
+    async listPendingBookingsBefore(cutoff) {
+      return [...bookings.values()]
+        .filter((booking) => booking.status === 'pending' && booking.createdAt < cutoff)
+        .map(copy);
+    },
     async updateBooking(booking) {
       bookings.set(booking.reference, copy(booking));
       return copy(booking);
@@ -97,3 +111,5 @@ export function createMemoryRepository() {
     close() {},
   };
 }
+
+

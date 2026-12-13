@@ -36,6 +36,7 @@ const STATUS_BY_CODE = {
   SOLD_OUT: 409,
   INVALID_STATE: 409,
   INVALID_TRANSITION: 409,
+  EVENT_STARTED: 409,
 };
 
 function sendJson(response, status, body) {
@@ -156,3 +157,4 @@ export function createAppServer({ router = new Router(), publicDirectory = DEFAU
     }
   });
 }
+
