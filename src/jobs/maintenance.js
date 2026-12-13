@@ -1,7 +1,7 @@
 // Maintenance jobs. Tests call these directly; the server runs them on a timer.
 export const HOLD_MS = 10 * 60 * 1000;
 
-export function createMaintenanceJob({ repository, now = () => new Date(), holdMs = HOLD_MS }) {
+export function createMaintenanceJob({ repository, now = () => new Date(), holdMs = HOLD_MS, onSeatsFreed = async () => {} }) {
   return {
     // Cancel pending bookings older than the hold time and give their seats back once.
     async expireUnpaidBookings() {
@@ -18,9 +18,11 @@ export function createMaintenanceJob({ repository, now = () => new Date(), holdM
         );
         if (!won) continue;
         await repository.releaseSeats(booking.tierId, booking.quantity);
+        await onSeatsFreed(booking.tierId);
         expired += 1;
       }
       return { expired };
     },
   };
 }
+

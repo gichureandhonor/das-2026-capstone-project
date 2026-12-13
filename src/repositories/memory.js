@@ -13,6 +13,7 @@ export function createMemoryRepository() {
   const events = new Map(); // eventId -> event
   const tiers = new Map(); // tierId -> tier
   const bookings = new Map(); // reference -> booking  (O(1) lookup by reference)
+  const waitlist = []; // waitlist entries, oldest first
 
   return {
     async insertUser(user) {
@@ -103,6 +104,25 @@ export function createMemoryRepository() {
         .filter((booking) => booking.status === 'pending' && booking.createdAt < cutoff)
         .map(copy);
     },
+    async addWaitlistEntry(entry) {
+      waitlist.push(copy(entry));
+      return copy(entry);
+    },
+    async findWaitlistEntry(id) {
+      return copy(waitlist.find((entry) => entry.id === id));
+    },
+    async listWaitlist(tierId) {
+      return waitlist.filter((entry) => entry.tierId === tierId).map(copy);
+    },
+    // Compare-and-set, the same contract as sqlite.js.
+    async moveWaitlistStatus(id, from, to, offeredUntil) {
+      const entry = waitlist.find((item) => item.id === id);
+      if (!entry || entry.status !== from) return false;
+      entry.status = to;
+      if (offeredUntil) entry.offeredUntil = offeredUntil;
+      else delete entry.offeredUntil;
+      return true;
+    },
     async updateBooking(booking) {
       bookings.set(booking.reference, copy(booking));
       return copy(booking);
@@ -111,5 +131,6 @@ export function createMemoryRepository() {
     close() {},
   };
 }
+
 
 

@@ -12,13 +12,14 @@ import { newId, referenceCode } from '../domain/ids.js';
 import { requireQuantity, requireText, soldOutError } from '../domain/validation.js';
 import { requireActor } from './eventService.js';
 import { calculateRefund } from '../domain/refundPolicy.js';
+import { HOLD_MS } from '../jobs/maintenance.js';
 
 function toPublicBooking(booking) {
   const { id, userId, chargeId, ...visible } = booking;
   return visible;
 }
 
-export function createBookingService({ repository, paymentGateway, now = () => new Date() }) {
+export function createBookingService({ repository, paymentGateway, now = () => new Date(), onSeatsFreed = async () => {} }) {
   async function getOwnBooking(actorId, reference) {
     const booking = await repository.findBookingByReference(String(reference).toUpperCase());
     if (!booking) throw new DomainError('NOT_FOUND', 'Booking not found');
@@ -107,6 +108,10 @@ export function createBookingService({ repository, paymentGateway, now = () => n
       const booking = await getOwnBooking(requireActor(actorId), reference);
       // Paying a paid or cancelled booking is refused before any money moves.
       assertTransition(booking.status, 'paid');
+      // An unpaid booking older than the hold time has expired, even if the job has not run yet.
+      if (booking.status === 'pending' && now().getTime() - new Date(booking.createdAt).getTime() > HOLD_MS) {
+        throw new DomainError('BOOKING_EXPIRED', 'This booking expired. Please book again.');
+      }
       const paymentToken = requireText(input?.paymentToken, 'paymentToken');
 
       // The booking reference is the idempotency key: even if two pay requests
@@ -137,6 +142,7 @@ export function createBookingService({ repository, paymentGateway, now = () => n
           throw new DomainError('INVALID_STATE', 'This booking was changed by another request');
         }
         await repository.releaseSeats(booking.tierId, booking.quantity);
+        await onSeatsFreed(booking.tierId);
         return toPublicBooking(await repository.findBookingByReference(booking.reference));
       }
 
@@ -153,6 +159,7 @@ export function createBookingService({ repository, paymentGateway, now = () => n
         throw new DomainError('INVALID_STATE', 'This booking was changed by another request');
       }
       await repository.releaseSeats(booking.tierId, booking.quantity);
+      await onSeatsFreed(booking.tierId);
       if (refundCents > 0) {
         await paymentGateway.refund({ chargeId: booking.chargeId, amountCents: refundCents });
       }
@@ -161,4 +168,6 @@ export function createBookingService({ repository, paymentGateway, now = () => n
       return { ...toPublicBooking(saved), refundPercent: percent, refundCents };
     },  };
 }
+
+
 

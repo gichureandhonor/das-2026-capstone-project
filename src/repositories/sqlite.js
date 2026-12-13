@@ -60,6 +60,18 @@ const toBooking = (row) =>
     cancelledAt: row.cancelled_at,
   });
 
+const toWaitlist = (row) =>
+  row &&
+  withoutNulls({
+    id: row.id,
+    tierId: row.tier_id,
+    userId: row.user_id,
+    quantity: row.quantity,
+    status: row.status,
+    offeredUntil: row.offered_until,
+    createdAt: row.created_at,
+  });
+
 export function createSqliteRepository({ path, db = openDatabase(path) } = {}) {
   const sql = {
     ensureUser: db.prepare('INSERT OR IGNORE INTO users (id) VALUES (?)'),
@@ -106,6 +118,15 @@ export function createSqliteRepository({ path, db = openDatabase(path) } = {}) {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ),
     findBookingByReference: db.prepare('SELECT * FROM bookings WHERE reference = ?'),
+    insertWaitlist: db.prepare(
+      `INSERT INTO waitlist_entries (id, tier_id, user_id, quantity, status, offered_until, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    ),
+    findWaitlist: db.prepare('SELECT * FROM waitlist_entries WHERE id = ?'),
+    listWaitlist: db.prepare('SELECT * FROM waitlist_entries WHERE tier_id = ? ORDER BY created_at, rowid'),
+    moveWaitlist: db.prepare(
+      'UPDATE waitlist_entries SET status = ?, offered_until = ? WHERE id = ? AND status = ?',
+    ),
     listPendingBefore: db.prepare("SELECT * FROM bookings WHERE status = 'pending' AND created_at < ? ORDER BY created_at"),
     moveBookingStatus: db.prepare('UPDATE bookings SET status = ?, cancelled_at = ? WHERE reference = ? AND status = ?'),
     listBookingsForUser: db.prepare('SELECT * FROM bookings WHERE user_id = ? ORDER BY created_at DESC, rowid DESC'),
@@ -214,6 +235,29 @@ export function createSqliteRepository({ path, db = openDatabase(path) } = {}) {
     async listPendingBookingsBefore(cutoff) {
       return sql.listPendingBefore.all(cutoff).map(toBooking);
     },
+    async addWaitlistEntry(entry) {
+      sql.ensureUser.run(entry.userId);
+      sql.insertWaitlist.run(
+        entry.id,
+        entry.tierId,
+        entry.userId,
+        entry.quantity,
+        entry.status,
+        entry.offeredUntil ?? null,
+        entry.createdAt,
+      );
+      return toWaitlist(sql.findWaitlist.get(entry.id));
+    },
+    async findWaitlistEntry(id) {
+      return toWaitlist(sql.findWaitlist.get(id));
+    },
+    async listWaitlist(tierId) {
+      return sql.listWaitlist.all(tierId).map(toWaitlist);
+    },
+    // Compare-and-set: change the status only if it is still `from`. true if we won.
+    async moveWaitlistStatus(id, from, to, offeredUntil) {
+      return sql.moveWaitlist.run(to, offeredUntil ?? null, id, from).changes === 1;
+    },
     async updateBooking(booking) {
       sql.updateBooking.run(
         booking.status,
@@ -230,5 +274,6 @@ export function createSqliteRepository({ path, db = openDatabase(path) } = {}) {
     },
   };
 }
+
 
 
