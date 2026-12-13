@@ -65,3 +65,10 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 - **What I asked:** I did not run the Build 3 prompt, because the repo I cloned already had the Build 3 code. I asked Claude to help me check the three "Done when" items: the architecture diagrams, the booking state machine tests, and the /health route.
 - **What came back:** Plain explanations of the architecture file and the state machine test, and step by step commands to run the tests and start the server. The state machine tests passed (3 of 3) and /health returned status ok.
 - **What was wrong (or "nothing"):** I found nothing wrong in what I checked. I only read the architecture file and the state machine test, and I did not read the server and router code.
+
+## Build 4 (my entry)
+
+### Prompt 1: checking the existing Build 4 code with Claude
+- **What I asked:** I did not run the Build 4 prompt, because the repo I cloned already had the Build 4 code. I asked Claude to help me check the three "Done when" items: the curl examples, the error shape, and the API tests.
+- **What came back:** I ran the API tests and none failed (I did not note how many ran). I read src/http/app.js and learned that every error goes through one function, sendError, which always returns the same error shape, with a STATUS_BY_CODE map turning error codes into status codes. I did not run the curl examples myself. I relied on the API tests, which start the real server and send real requests.
+- **What was wrong (or "nothing"):** I found nothing wrong in what I checked. I did not read the services, routes or repository code, and I did not test the curl examples, so I cannot say they work.
