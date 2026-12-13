@@ -58,3 +58,10 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 - **What I asked:** I did not run the Build 2 prompt, because the repo I cloned already had the Build 2 code and tests. I asked Claude to explain sorting.js, eventSearch.js and the search tests, and to help me draft my S04 criteria.
 - **What came back:** Plain explanations of why the merge sort is stable, how filtering and sorting work, and a draft of three S04 criteria. npm test showed 194 tests passing.
 - **What was wrong (or "nothing"):** I found nothing wrong in the code I read. Claude wrote my unpublish criterion before seeing the unpublish code, so I have not checked it against the code yet.
+
+## Build 3 (my entry)
+
+### Prompt 1: checking the existing Build 3 code with Claude
+- **What I asked:** I did not run the Build 3 prompt, because the repo I cloned already had the Build 3 code. I asked Claude to help me check the three "Done when" items: the architecture diagrams, the booking state machine tests, and the /health route.
+- **What came back:** Plain explanations of the architecture file and the state machine test, and step by step commands to run the tests and start the server. The state machine tests passed (3 of 3) and /health returned status ok.
+- **What was wrong (or "nothing"):** I found nothing wrong in what I checked. I only read the architecture file and the state machine test, and I did not read the server and router code.
