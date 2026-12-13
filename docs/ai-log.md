@@ -79,3 +79,10 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 - **What I asked:** I did not run the Build 5 prompts, because the repo I cloned already had the Build 5 code. I asked Claude to help me check the three "Done when" items: the 50 people demo, the overselling test, and data surviving a restart.
 - **What came back:** I ran `npm run oversell`. Before the fix, 50 bookings succeeded and the database held 59 bookings for 10 seats. After the fix, 1 succeeded, 49 got SOLD_OUT, and the database held 10 bookings for 10 seats. I also ran the oversell tests and none failed (I did not note how many ran). I saw a `ticketing.db` file on disk in the data folder.
 - **What was wrong (or "nothing"):** I found nothing wrong in what I ran. I did not check that the test fails when the fix is removed, and I did not run a full restart test, so I cannot say that data survives a restart. I did not read the SQLite code.
+
+## Build 6 (my entry)
+
+### Prompt 1: checking the existing Build 6 code with Claude
+- **What I asked:** I did not run the Build 6 prompt, because the repo I cloned already had the Build 6 website. I asked Claude to help me check the three "Done when" items by using the site in my browser.
+- **What came back:** I started the server and opened the site. The home page listed 5 events with search, city, maximum price and sort controls, and I tested the search and filters and they worked. A sold out tier showed a red "Sold out" label and a greyed button. I booked 1 General ticket for Lagos Tech Meetup, and checkout showed the total, a booking reference and a seat hold countdown. I tried both the working test card and the declined card, and both behaved as expected.
+- **What was wrong (or "nothing"):** I found nothing wrong in what I tried. I did not read the website code.
