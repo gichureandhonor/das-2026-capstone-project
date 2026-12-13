@@ -109,11 +109,12 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
   - A later edit to `server.js` was cut off while pasting, and it was redone in smaller pieces.
   - The 10 minute booking hold and 15 minute waitlist offer are Claude's guesses, as is a refund at the exact start time counting as started.
   - If the refund call fails after the status change, status and money can disagree.
+  - My first waitlist route test built its "seats remain" tier with a helper that books every seat, so it failed on both repositories and was rewritten.
+  - Later fix: I added API tests for the waitlist routes and tests for the waitlist on SQLite. Both passed, and no bug turned up in the SQLite methods (227 tests in total).
 - **Not done:**
   - The website changes (refund amount before cancelling, "Join waitlist", offer countdown). The site still uses mock data because the Build 7 website is missing.
   - The debugging exercise, because `docs/debugging-exercise.md` is not in my folder.
-  - No API tests for the two waitlist routes.
-  - The SQLite waitlist methods and the expiry timer are untested.
+  - The expiry timer is untested.
   - Paying a booking the job already expired gives `INVALID_TRANSITION`, not `BOOKING_EXPIRED`.
-  - Waitlist offers expire on a timer, but that wiring is untested.
   - There is no route to list my own offers or to preview a refund.
+
