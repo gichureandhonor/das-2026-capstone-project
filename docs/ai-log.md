@@ -86,3 +86,9 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 - **What I asked:** I did not run the Build 6 prompt, because the repo I cloned already had the Build 6 website. I asked Claude to help me check the three "Done when" items by using the site in my browser.
 - **What came back:** I started the server and opened the site. The home page listed 5 events with search, city, maximum price and sort controls, and I tested the search and filters and they worked. A sold out tier showed a red "Sold out" label and a greyed button. I booked 1 General ticket for Lagos Tech Meetup, and checkout showed the total, a booking reference and a seat hold countdown. I tried both the working test card and the declined card, and both behaved as expected.
 - **What was wrong (or "nothing"):** I found nothing wrong in what I tried. I did not read the website code.
+
+## Build 7 (my entry)
+### Prompt 1: checking the existing Build 7 code with Claude
+- **What I asked:** I did not run the Build 7 prompt, because the repo I cloned already had the Build 7 code. I used Claude to explain what the three "Done when" items mean and what the tests cover. I ran the checks myself.
+- **What came back:** I ran the login and role tests (`test/auth.test.js`) myself: 35 tests ran, 35 passed and 0 failed. The test names cover signup and login, bad, edited, expired and "none" algorithm tokens, wrong roles, and private data (one attendee cannot read another's booking, and one organizer cannot edit another's event). I also did the browser flow myself: I signed up as an organizer, published an event, signed up as an attendee, then booked and paid. It all worked.
+- **What was wrong (or "nothing"):** I found nothing wrong in what I checked. I read only the test names, not the test code or the login code, and I did not try the privacy rules (another person's booking or event) by hand in the browser.
