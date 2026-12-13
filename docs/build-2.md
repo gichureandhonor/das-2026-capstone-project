@@ -138,3 +138,15 @@ and any rule from this prompt that you were unsure about.
 The Definition of done in [user-stories.md](user-stories.md) applies to every story in this build.
 
 [All milestones](milestones.md) · [Build 1](build-1.md) · [Build 3](build-3.md)
+
+## My S04 criteria (written by me)
+
+- **Given** a draft event with at least one ticket tier
+  **When** the organizer publishes it
+  **Then** its status becomes published and it appears on the public list.
+- **Given** a draft event with no ticket tiers
+  **When** the organizer tries to publish it
+  **Then** the request is rejected with `INVALID_STATE` and the event stays a draft.
+- **Given** a published event
+  **When** the organizer unpublishes it
+  **Then** it goes back to draft and disappears from the public list.

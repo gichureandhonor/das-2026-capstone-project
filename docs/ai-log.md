@@ -51,3 +51,10 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 - **What I asked:** I asked Claude to walk me through running the project one step at a time: checking Node, cloning, installing, running the demo and the benchmark, and explaining the queue and inventory code.
 - **What came back:** Step by step terminal commands, plus plain explanations of Map versus Array.find, the linked list queue, and how SOLD_OUT and cancelling work.
 - **What was wrong (or "nothing"):** Claude ran a command that edited my benchmark file to 200_000 without asking me first, when I was stuck opening Notepad. It also told me to run npm install, but the README says this project has nothing to install, and that created an extra package-lock.json that I am not committing.
+
+## Build 2 (my entry)
+
+### Prompt 1: reviewing the existing Build 2 code with Claude
+- **What I asked:** I did not run the Build 2 prompt, because the repo I cloned already had the Build 2 code and tests. I asked Claude to explain sorting.js, eventSearch.js and the search tests, and to help me draft my S04 criteria.
+- **What came back:** Plain explanations of why the merge sort is stable, how filtering and sorting work, and a draft of three S04 criteria. npm test showed 194 tests passing.
+- **What was wrong (or "nothing"):** I found nothing wrong in the code I read. Claude wrote my unpublish criterion before seeing the unpublish code, so I have not checked it against the code yet.
