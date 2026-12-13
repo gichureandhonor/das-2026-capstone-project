@@ -88,7 +88,9 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 - **What was wrong (or "nothing"):** I found nothing wrong in what I tried. I did not read the website code.
 
 ## Build 7 (my entry)
+
 ### Prompt 1: checking the existing Build 7 code with Claude
-- **What I asked:** I did not run the Build 7 prompt, because the repo I cloned already had the Build 7 code. I used Claude to explain what the three "Done when" items mean and what the tests cover. I ran the checks myself.
-- **What came back:** I ran the login and role tests (`test/auth.test.js`) myself: 35 tests ran, 35 passed and 0 failed. The test names cover signup and login, bad, edited, expired and "none" algorithm tokens, wrong roles, and private data (one attendee cannot read another's booking, and one organizer cannot edit another's event). I also did the browser flow myself: I signed up as an organizer, published an event, signed up as an attendee, then booked and paid. It all worked.
-- **What was wrong (or "nothing"):** I found nothing wrong in what I checked. I read only the test names, not the test code or the login code, and I did not try the privacy rules (another person's booking or event) by hand in the browser.
+- **What I asked:** I did not run the Build 7 prompt, because the repo I cloned already had the Build 7 server code. I used Claude to explain what the three "Done when" items mean and what the tests cover.
+- **What came back:** I ran the login and role tests (`test/auth.test.js`): 35 tests ran, 35 passed and 0 failed. The test names cover signup and login, bad, edited, expired and "none" algorithm tokens, wrong roles, and private data (one attendee cannot read another's booking, and one organizer cannot edit another's event).
+- **What was wrong (or "nothing"):** I did not do the browser flow (sign up as an organizer, publish an event, sign up as an attendee, book and pay). An earlier version of this entry said I did, and that was not true, so I corrected it. The repo has no Build 7 website (no login, my tickets or organizer pages), and `public/js/api.js` still uses mock data. So one of the three "Done when" items is not met.
+
