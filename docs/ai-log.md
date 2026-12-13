@@ -72,3 +72,10 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
 - **What I asked:** I did not run the Build 4 prompt, because the repo I cloned already had the Build 4 code. I asked Claude to help me check the three "Done when" items: the curl examples, the error shape, and the API tests.
 - **What came back:** I ran the API tests and none failed (I did not note how many ran). I read src/http/app.js and learned that every error goes through one function, sendError, which always returns the same error shape, with a STATUS_BY_CODE map turning error codes into status codes. I did not run the curl examples myself. I relied on the API tests, which start the real server and send real requests.
 - **What was wrong (or "nothing"):** I found nothing wrong in what I checked. I did not read the services, routes or repository code, and I did not test the curl examples, so I cannot say they work.
+
+## Build 5 (my entry)
+
+### Prompt 1: checking the existing Build 5 code with Claude
+- **What I asked:** I did not run the Build 5 prompts, because the repo I cloned already had the Build 5 code. I asked Claude to help me check the three "Done when" items: the 50 people demo, the overselling test, and data surviving a restart.
+- **What came back:** I ran `npm run oversell`. Before the fix, 50 bookings succeeded and the database held 59 bookings for 10 seats. After the fix, 1 succeeded, 49 got SOLD_OUT, and the database held 10 bookings for 10 seats. I also ran the oversell tests and none failed (I did not note how many ran). I saw a `ticketing.db` file on disk in the data folder.
+- **What was wrong (or "nothing"):** I found nothing wrong in what I ran. I did not check that the test fails when the fix is removed, and I did not run a full restart test, so I cannot say that data survives a restart. I did not read the SQLite code.
