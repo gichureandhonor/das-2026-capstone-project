@@ -133,6 +133,7 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
   - The simultaneous scan tests run in one process, so they do not show two servers racing.
 - **Not done:**
   - The QR code on a tickets page, `checkin.html`, and the full browser path. `public/js/qr.js`, `tickets.html` and the Build 7 pages are not in the repo.
-  - I have not seen the CI workflow run. It only proves itself after a push, so I am not claiming that it passes.
+  - The CI workflow ran on GitHub after my push, and I saw the "Tests" check with a green tick on the Checks tab of the pull request.
   - The "AI got this wrong" demo story is not written.
   - The rate limiter is in memory and per process.
+
