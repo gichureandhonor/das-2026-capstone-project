@@ -94,6 +94,11 @@ export function registerApiRoutes(router, { eventService, bookingService, authSe
     body: await bookingService.getBooking(requireRole(request, 'attendee').id, params.reference),
   }));
 
+  router.get('/api/bookings/:reference/ticket', async ({ request, params }) => ({
+    status: 200,
+    body: await bookingService.getTicketCode(requireRole(request, 'attendee').id, params.reference),
+  }));
+
   router.post('/api/bookings/:reference/pay', async ({ request, params, body }) => ({
     status: 200,
     body: await bookingService.pay(requireRole(request, 'attendee').id, params.reference, body),
@@ -126,6 +131,7 @@ export function registerApiRoutes(router, { eventService, bookingService, authSe
 
   return router;
 }
+
 
 
 

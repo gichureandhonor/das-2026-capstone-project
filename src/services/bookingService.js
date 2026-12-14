@@ -19,7 +19,7 @@ function toPublicBooking(booking) {
   return visible;
 }
 
-export function createBookingService({ repository, paymentGateway, now = () => new Date(), onSeatsFreed = async () => {} }) {
+export function createBookingService({ repository, paymentGateway, now = () => new Date(), onSeatsFreed = async () => {}, tickets }) {
   async function getOwnBooking(actorId, reference) {
     const booking = await repository.findBookingByReference(String(reference).toUpperCase());
     if (!booking) throw new DomainError('NOT_FOUND', 'Booking not found');
@@ -104,6 +104,16 @@ export function createBookingService({ repository, paymentGateway, now = () => n
       return toPublicBooking(await getOwnBooking(requireActor(actorId), reference));
     },
 
+    // The signed code for a paid booking, to show as a QR code. Only the owner can ask.
+    async getTicketCode(actorId, reference) {
+      const booking = await getOwnBooking(requireActor(actorId), reference);
+      if (!tickets) throw new DomainError('CHECKIN_DISABLED', 'Ticket codes are not switched on');
+      if (booking.status !== 'paid') {
+        throw new DomainError('INVALID_STATE', 'Only a paid booking has a ticket code');
+      }
+      return { reference: booking.reference, code: tickets.sign(booking.reference) };
+    },
+
     async pay(actorId, reference, input) {
       const booking = await getOwnBooking(requireActor(actorId), reference);
       // Paying a paid or cancelled booking is refused before any money moves.
@@ -168,6 +178,7 @@ export function createBookingService({ repository, paymentGateway, now = () => n
       return { ...toPublicBooking(saved), refundPercent: percent, refundCents };
     },  };
 }
+
 
 
 
