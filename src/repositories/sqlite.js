@@ -58,6 +58,7 @@ const toBooking = (row) =>
     createdAt: row.created_at,
     paidAt: row.paid_at,
     cancelledAt: row.cancelled_at,
+    checkedInAt: row.checked_in_at,
   });
 
 const toWaitlist = (row) =>
@@ -118,6 +119,7 @@ export function createSqliteRepository({ path, db = openDatabase(path) } = {}) {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ),
     findBookingByReference: db.prepare('SELECT * FROM bookings WHERE reference = ?'),
+    checkInBooking: db.prepare("UPDATE bookings SET status = 'checked_in', checked_in_at = ? WHERE reference = ? AND status = 'paid'"),
     insertWaitlist: db.prepare(
       `INSERT INTO waitlist_entries (id, tier_id, user_id, quantity, status, offered_until, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
@@ -258,6 +260,11 @@ export function createSqliteRepository({ path, db = openDatabase(path) } = {}) {
     async moveWaitlistStatus(id, from, to, offeredUntil) {
       return sql.moveWaitlist.run(to, offeredUntil ?? null, id, from).changes === 1;
     },
+    // One atomic statement: of two simultaneous scans, only one changes a row. true if we won.
+    async checkInBooking(reference, checkedInAt) {
+      return sql.checkInBooking.run(checkedInAt, reference).changes === 1;
+    },
+
     async updateBooking(booking) {
       sql.updateBooking.run(
         booking.status,
@@ -274,6 +281,7 @@ export function createSqliteRepository({ path, db = openDatabase(path) } = {}) {
     },
   };
 }
+
 
 
 

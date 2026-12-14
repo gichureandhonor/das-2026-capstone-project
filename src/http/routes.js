@@ -4,7 +4,9 @@
 // Build 9: who is calling comes from a signed token (Authorization: Bearer ...),
 // and each route says which roles may use it.
 
+import { DomainError } from '../domain/errors.js';
 import { createGuards } from './guards.js';
+import { createRateLimiter } from '../lib/rateLimit.js';
 import { openApiDocument } from './openapi.js';
 
 // Query strings are always text. Turn the number and flag fields into real
@@ -24,14 +26,26 @@ function searchCriteria(query) {
   };
 }
 
-export function registerApiRoutes(router, { eventService, bookingService, authService, waitlistService, authSecret, now }) {
+export function registerApiRoutes(router, { eventService, bookingService, authService, waitlistService, checkinService, authSecret, now }) {
   const { optionalUser, requireUser, requireRole } = createGuards({ authSecret, now });
+  // Per address: 10 logins a minute, 60 scans a minute (a door queue scans many people).
+  const loginLimiter = createRateLimiter({ max: 10 });
+  const checkinLimiter = createRateLimiter({ max: 60 });
+  function limitAttempts(limiter, request) {
+    if (!limiter.allow(request.socket.remoteAddress ?? 'unknown')) {
+      throw new DomainError('RATE_LIMITED', 'Too many attempts. Wait a minute and try again.');
+    }
+  }
+
 
   router.get('/openapi.json', () => ({ status: 200, body: openApiDocument }));
 
   // --- Accounts: anyone can reach these two ---
   router.post('/api/auth/signup', async ({ body }) => ({ status: 201, body: await authService.signup(body) }));
-  router.post('/api/auth/login', async ({ body }) => ({ status: 200, body: await authService.login(body) }));
+  router.post('/api/auth/login', async ({ request, body }) => {
+    limitAttempts(loginLimiter, request);
+    return { status: 200, body: await authService.login(body) };
+  });
   router.get('/api/auth/me', async ({ request }) => ({
     status: 200,
     body: await authService.me(requireUser(request).id),
@@ -93,6 +107,11 @@ export function registerApiRoutes(router, { eventService, bookingService, authSe
     body: await bookingService.getBooking(requireRole(request, 'attendee').id, params.reference),
   }));
 
+  router.get('/api/bookings/:reference/ticket', async ({ request, params }) => ({
+    status: 200,
+    body: await bookingService.getTicketCode(requireRole(request, 'attendee').id, params.reference),
+  }));
+
   router.post('/api/bookings/:reference/pay', async ({ request, params, body }) => ({
     status: 200,
     body: await bookingService.pay(requireRole(request, 'attendee').id, params.reference, body),
@@ -113,6 +132,21 @@ export function registerApiRoutes(router, { eventService, bookingService, authSe
     status: 200,
     body: await waitlistService.accept(requireRole(request, 'attendee').id, params.id),
   }));
+  // --- Check in: staff only ---
+  async function scanTicket(staffId, body, request) {
+    limitAttempts(checkinLimiter, request);
+    if (!checkinService) throw new DomainError('CHECKIN_DISABLED', 'Check in is not switched on');
+    return checkinService.scan(staffId, body?.code, body?.eventId);
+  }
+  router.post('/api/checkin', async ({ request, body }) => ({
+    status: 200,
+    body: await scanTicket(requireRole(request, 'staff').id, body, request),
+  }));
+
   return router;
 }
+
+
+
+
 

@@ -123,6 +123,15 @@ export function createMemoryRepository() {
       else delete entry.offeredUntil;
       return true;
     },
+    // Same contract as sqlite.js. No await between the check and the change.
+    async checkInBooking(reference, checkedInAt) {
+      const booking = bookings.get(reference);
+      if (!booking || booking.status !== 'paid') return false;
+      booking.status = 'checked_in';
+      booking.checkedInAt = checkedInAt;
+      return true;
+    },
+
     async updateBooking(booking) {
       bookings.set(booking.reference, copy(booking));
       return copy(booking);
@@ -131,6 +140,7 @@ export function createMemoryRepository() {
     close() {},
   };
 }
+
 
 
 

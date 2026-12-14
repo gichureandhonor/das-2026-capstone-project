@@ -118,3 +118,21 @@ Every time you give an AI tool a significant prompt, add an entry. Three lines e
   - Paying a booking the job already expired gives `INVALID_TRANSITION`, not `BOOKING_EXPIRED`.
   - There is no route to list my own offers or to preview a refund.
 
+
+## Build 9 (my entry)
+
+### Prompt 1: building the server side of Build 9 with Claude in chat
+- **What I asked:** The repo had no Build 9 code, so I used Claude in chat (not Claude Code) to write it one piece at a time. I pasted each piece into my project, ran the tests myself, and sent Claude the results.
+- **What came back:** A signed ticket token (`ticketToken.js`), a check in service and `POST /api/checkin` for staff, an atomic check in on both repositories, a route that gives the owner of a paid booking their ticket code, security headers, a per address rate limiter on login and check in, a CI workflow, `.env.example` and a security checklist. The suite went from 255 to 270 tests, all passing, and the server starts.
+- **What was wrong (or "nothing"):**
+  - My replace script duplicated a line in `server.js` twice (`checkinService`, then `ticketTokens`) because that file has two similar functions. The tests could not catch it, because they never run `startServer`. I found it only through a boot check.
+  - My script printed "nothing saved" but saved anyway, so the ticket route was half wired for two rounds.
+  - The limits (10 logins and 60 scans a minute), the 16 character secret rule and the header values are Claude's choices, not from the prompt.
+  - The cancelled booking test only checks for a 409 that is not a duplicate.
+  - The wrong event test uses a made up event id.
+  - The simultaneous scan tests run in one process, so they do not show two servers racing.
+- **Not done:**
+  - The QR code on a tickets page, `checkin.html`, and the full browser path. `public/js/qr.js`, `tickets.html` and the Build 7 pages are not in the repo.
+  - I have not seen the CI workflow run. It only proves itself after a push, so I am not claiming that it passes.
+  - The "AI got this wrong" demo story is not written.
+  - The rate limiter is in memory and per process.
